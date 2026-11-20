@@ -2,6 +2,7 @@
 title: "The Evidence Stops Short: Dad Brain"
 slug: dad-brain-the-new-science-of-fatherhood-and-how-it-shapes-mens-lives
 author: Darby Saxbe
+isbn: "9781250387523"
 date: 2026-08-12
 type: review
 media: book

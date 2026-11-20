@@ -8,6 +8,7 @@ media: book
 score: 3
 tags: [hcmc, review]
 source: goodreads
+finished: 2026-06-25
 ---
 
 **The Fun Was the Point**

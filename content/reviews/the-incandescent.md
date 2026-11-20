@@ -8,6 +8,7 @@ media: book
 score: 4
 tags: [hcmc, review]
 source: goodreads
+finished: 2026-05-26
 ---
 
 Millennial Nightmares 

@@ -2,6 +2,7 @@
 title: "In Praise of the Rabbit Hole: Understanding Japan: A Cultural History"
 slug: "understanding-japan-a-cultural-history"
 author: "Mark J. Ravina"
+isbn: "9781629971827"
 date: 2026-07-05
 type: review
 media: book

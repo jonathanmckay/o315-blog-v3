@@ -10,6 +10,7 @@ tags:
   - hcmc
   - review
 source: goodreads
+finished: 2026-07-16
 ---
 
 **Thankful for the Theif**

@@ -2,12 +2,14 @@
 title: "American Jahiliyya: Dune: Exposures"
 slug: "dune-exposures"
 author: "Josh Brolin and Greig Fraser"
+isbn: "9781647229269"
 date: 2026-07-31
 type: review
 media: book
 score: 4
 tags: [hcmc, review]
 source: goodreads
+finished: 2026-07-27
 ---
 
 **American Jahiliyya**

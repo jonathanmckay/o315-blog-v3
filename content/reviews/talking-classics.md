@@ -9,6 +9,7 @@ pages: 206
 isbn: "9780226834252"
 tags: [hcmc, review]
 source: goodreads
+goodreads_review: "https://www.goodreads.com/review/show/8622490088"
 status: finished
 finished: 2026-07-23
 goodreads_rating: 4
@@ -19,6 +20,7 @@ related:
   - "2024/classics-a-very-short-introduction.md"
 ---
 **Aliens of Antiquity**
+
 
 In hindsight, what a blessing I didn't study the classics first! After five years immersed in Islamic culture and modern China, Greece and Rome were just another foreign culture, separated by time rather than geography. That made it easier to resist the temptation to claim the ancients as honorary versions of ourselves. The connections are real; the tidy story of Western Civilization is another matter.
 
