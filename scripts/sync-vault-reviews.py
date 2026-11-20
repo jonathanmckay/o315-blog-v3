@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import yaml
+from urllib.parse import unquote
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BLOG_ROOT = os.path.dirname(SCRIPT_DIR)
@@ -65,6 +66,40 @@ def has_body_content(filepath):
     if not body or (body.startswith("http") and "\n" not in body.strip()):
         return False
     return True
+
+
+# [text](other-review.md) or [text](../2025/other-review.md#frag), not images
+_MD_LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+?\.md)(#[^)\s]*)?\)")
+
+
+def rewrite_review_links(content, slug_by_filename, warn=print):
+    """Point links between vault reviews at their blog URLs.
+
+    In the vault a review links to another review by relative path
+    (`[text](other-review.md)`), which Obsidian follows. The blog is flat
+    and keyed by slug, so the same link becomes `/reviews/<slug>/`. Only
+    the body is touched, and only links whose target is a synced review
+    with a frontmatter `slug`; anything else is left exactly as written.
+    """
+    match = re.match(r"^---\s*\n.*?\n---\s*\n?", content, re.DOTALL)
+    if not match:
+        return content
+    head, body = content[:match.end()], content[match.end():]
+
+    def repl(m):
+        text, dest, frag = m.group(1), m.group(2), m.group(3) or ""
+        if "://" in dest:
+            return m.group(0)
+        target = os.path.basename(unquote(dest))
+        if target not in slug_by_filename:
+            return m.group(0)
+        slug = slug_by_filename[target]
+        if not slug:
+            warn(f"  Warning: link to {target} left as-is (target review has no slug)")
+            return m.group(0)
+        return f"[{text}](/reviews/{slug}/{frag})"
+
+    return head + _MD_LINK.sub(repl, body)
 
 
 def is_review_file(filepath, filename):
@@ -122,6 +157,13 @@ def main():
 
     print(f"Found {len(vault_reviews)} reviews in vault")
 
+    # filename -> frontmatter slug (None when the review has none), for
+    # rewriting links between reviews
+    slug_by_filename = {}
+    for fn, path in vault_reviews.items():
+        fm, _ = parse_frontmatter(path)
+        slug_by_filename[fn] = (fm or {}).get("slug")
+
     # Sync to blog
     added = 0
     updated = 0
@@ -131,6 +173,7 @@ def main():
         dst_path = os.path.join(CONTENT_REVIEWS, slug)
         _, src_content = parse_frontmatter(src_path)
         src_content = strip_layout_field(src_content)
+        src_content = rewrite_review_links(src_content, slug_by_filename)
 
         if os.path.isfile(dst_path):
             with open(dst_path, "r", encoding="utf-8", errors="replace") as f:
