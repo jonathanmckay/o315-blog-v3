@@ -8,6 +8,7 @@ media: book
 score: 3
 tags: [hcmc, review]
 source: goodreads
+goodreads_review: "https://www.goodreads.com/review/show/8953394391"
 draft: false
 ---
 
