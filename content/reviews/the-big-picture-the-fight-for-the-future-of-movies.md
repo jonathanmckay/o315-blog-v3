@@ -10,6 +10,8 @@ tags: [hcmc, review]
 source: goodreads
 goodreads_review: "https://www.goodreads.com/review/show/8953394391"
 draft: false
+status: finished
+finished: 2026-11-22
 ---
 
 **Art Wins Until the Money Runs Out**
