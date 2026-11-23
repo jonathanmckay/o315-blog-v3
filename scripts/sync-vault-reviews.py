@@ -17,12 +17,15 @@ import os
 import re
 import shutil
 import yaml
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BLOG_ROOT = os.path.dirname(SCRIPT_DIR)
 CONTENT_REVIEWS = os.path.join(BLOG_ROOT, "content", "reviews")
 VAULT_REVIEWS = os.path.normpath(os.path.join(BLOG_ROOT, "..", "..", "..", "hcmc", "reviews"))
+VAULT_ASSETS = os.path.normpath(os.path.join(BLOG_ROOT, "..", "..", "..", "z_asts"))
+STATIC_ASSETS = os.path.join(BLOG_ROOT, "static", "reviews-assets")
+ASSET_URL = "/reviews-assets/"
 
 # Files and directories to skip entirely
 SKIP_FILES = {"batch_move.py", "low-score-audit.md", "reviews.md"}
@@ -102,6 +105,63 @@ def rewrite_review_links(content, slug_by_filename, warn=print):
     return head + _MD_LINK.sub(repl, body)
 
 
+# ![alt](../../../z_asts/NAME.png) or ![alt](<path/z_asts/NAME.png> "title")
+_MD_IMAGE = re.compile(
+    r"!\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)(\s+\"[^\"]*\")?\s*\)"
+)
+
+
+def rewrite_asset_images(content):
+    """Point vault images at the blog's static copy.
+
+    Vault notes embed images from the root `z_asts/` by relative path
+    (`![alt](../../../z_asts/NAME.png)`). The blog serves them from
+    `static/reviews-assets/`, so the link becomes `/reviews-assets/NAME.png`.
+    Only the body is touched, and only local destinations under `z_asts/`.
+    Returns (content, set of asset filenames the review uses).
+    """
+    match = re.match(r"^---\s*\n.*?\n---\s*\n?", content, re.DOTALL)
+    if not match:
+        return content, set()
+    head, body = content[:match.end()], content[match.end():]
+    names = set()
+
+    def repl(m):
+        alt, dest, title = m.group(1), m.group(2), m.group(3) or ""
+        if dest.startswith("<") and dest.endswith(">"):
+            dest = dest[1:-1]
+        if "://" in dest:
+            return m.group(0)
+        parts = unquote(dest).replace("\\", "/").split("/")
+        if len(parts) < 2 or parts[-2] != "z_asts" or not parts[-1]:
+            return m.group(0)
+        names.add(parts[-1])
+        return f"![{alt}]({ASSET_URL}{quote(parts[-1])}{title})"
+
+    return head + _MD_IMAGE.sub(repl, body), names
+
+
+def sync_assets(names, dry_run=False, warn=print):
+    """Copy the named vault assets into static/reviews-assets/. Returns the count copied."""
+    copied = 0
+    for name in sorted(names):
+        src = os.path.join(VAULT_ASSETS, name)
+        dst = os.path.join(STATIC_ASSETS, name)
+        if not os.path.isfile(src):
+            warn(f"  Warning: asset {name} not found in {VAULT_ASSETS}")
+            continue
+        if os.path.isfile(dst):
+            with open(src, "rb") as a, open(dst, "rb") as b:
+                if a.read() == b.read():
+                    continue
+        copied += 1
+        print(f"  {'[dry-run] ' if dry_run else ''}asset: {name}")
+        if not dry_run:
+            os.makedirs(STATIC_ASSETS, exist_ok=True)
+            shutil.copyfile(src, dst)
+    return copied
+
+
 def is_review_file(filepath, filename):
     """Check if a file should be synced as a review."""
     if filename in SKIP_FILES:
@@ -168,12 +228,15 @@ def main():
     added = 0
     updated = 0
     unchanged = 0
+    asset_names = set()
 
     for slug, src_path in sorted(vault_reviews.items()):
         dst_path = os.path.join(CONTENT_REVIEWS, slug)
         _, src_content = parse_frontmatter(src_path)
         src_content = strip_layout_field(src_content)
         src_content = rewrite_review_links(src_content, slug_by_filename)
+        src_content, names = rewrite_asset_images(src_content)
+        asset_names |= names
 
         if os.path.isfile(dst_path):
             with open(dst_path, "r", encoding="utf-8", errors="replace") as f:
@@ -195,6 +258,10 @@ def main():
         if not args.dry_run:
             with open(dst_path, "w", encoding="utf-8") as f:
                 f.write(src_content)
+
+    # Images the synced reviews embed, checked for every review so a missing
+    # copy heals even when the review text itself is unchanged
+    assets_copied = sync_assets(asset_names, dry_run=args.dry_run)
 
     # Remove orphans (blog files not in vault) -- only when --prune is passed
     removed = 0
@@ -218,6 +285,7 @@ def main():
     print(f"  Added: {added}")
     print(f"  Updated: {updated}")
     print(f"  Unchanged: {unchanged}")
+    print(f"  Assets copied: {assets_copied}")
     print(f"  Removed: {removed}")
     if skipped_prune:
         print(f"  Orphaned in blog but not in vault: {skipped_prune} (pass --prune to remove)")
