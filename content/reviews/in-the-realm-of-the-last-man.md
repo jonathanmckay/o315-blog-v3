@@ -2,13 +2,14 @@
 title: "Bro, Did You Even Read My Book? In the Realm of the Last Man: A Memoir"
 slug: "in-the-realm-of-the-last-man"
 author: "Francis Fukuyama"
-date: 2026-10-05
+date: 2026-12-02
 type: review
 media: book
 published: 2026
 isbn: "9780374620431"
 tags: [hcmc, review]
 source: openlibrary
+goodreads_review: "https://www.goodreads.com/review/show/8856340428"
 status: finished
 finished: 2026-11-26
 draft: false
